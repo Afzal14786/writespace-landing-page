@@ -1,164 +1,141 @@
 "use client";
 
-import { useId, useRef } from "react";
-import { motion, useInView, useReducedMotion } from "motion/react";
+import { useId } from "react";
+import { motion, useReducedMotion } from "motion/react";
 
 import {
   Bookmark,
   CircleUserRound,
   Heart,
-  MessageCircle,
-  Network,
+  MessageSquare,
   Share2,
 } from "lucide-react";
 
 import { Avatar, Container, Heading, Reveal, Section } from "@/components/ui";
-
 import { site } from "@/content/site";
 
 /*
- * The interaction points are part of the artwork, not a toolbar.
- * Each point represents an action shared by Posts and Articles.
+   CONFIGURATION
  */
+
 const actionIcons = {
   React: Heart,
-  Reply: MessageCircle,
+  Reply: MessageSquare,
   Save: Bookmark,
   Share: Share2,
 } as const;
 
-type ArtworkMotionProps = {
-  isConnected: boolean;
-  reducedMotion: boolean;
-  gradientId: string;
-};
+const actionColors = ["#8878E8", "#A47ACB", "#C47799", "#F17864"];
 
-/**
- * Draws organic connection paths between the Post, Article,
- * central profile, and shared interaction points.
- *
- * Light particles travel along the paths once when the artwork
- * enters the viewport. Nothing loops continuously.
+/* 
+   1. DESKTOP FORMAT CONNECTIONS
+   Post and Article connect to the central Profile.
  */
-function DesktopFlowArtwork({
-  isConnected,
-  reducedMotion,
+
+function DesktopFormatConnector({
   gradientId,
-}: ArtworkMotionProps) {
-  const postPath = "M 355 120 C 425 120, 425 154, 500 154";
-  const articlePath = "M 645 120 C 575 120, 575 154, 500 154";
-  const centrePath = "M 500 184 C 500 208, 500 220, 500 245";
-
-  const interactionPaths = [
-    "M 500 245 C 420 270, 270 270, 125 320",
-    "M 500 245 C 460 285, 420 285, 375 320",
-    "M 500 245 C 540 285, 580 285, 625 320",
-    "M 500 245 C 580 270, 730 270, 875 320",
-  ];
-
-  const paths = [
-    { path: postPath, delay: 0 },
-    { path: articlePath, delay: 0.12 },
-    { path: centrePath, delay: 0.9 },
-    ...interactionPaths.map((path, index) => ({
-      path,
-      delay: 1.5 + index * 0.14,
-    })),
+  reducedMotion,
+}: {
+  gradientId: string;
+  reducedMotion: boolean;
+}) {
+  const connections = [
+    {
+      d: "M 0 92 C 58 92, 33 194, 8 194",
+      color: "#8878E8",
+      begin: "0s",
+    },
+    {
+      d: "M 0 298 C 58 298, 33 194, 8 194",
+      color: "#8878E8",
+      begin: "0.65s",
+    },
+    {
+      d: "M 160 92 C 102 92, 127 194, 152 194",
+      color: "#F17864",
+      begin: "0.3s",
+    },
+    {
+      d: "M 160 298 C 102 298, 127 194, 152 194",
+      color: "#F17864",
+      begin: "0.95s",
+    },
   ];
 
   return (
     <svg
       aria-hidden="true"
-      viewBox="0 0 1000 360"
+      viewBox="0 0 160 390"
       preserveAspectRatio="none"
-      className="pointer-events-none absolute inset-x-0 top-0 hidden h-[360px] w-full overflow-visible lg:block"
+      className="pointer-events-none absolute inset-0 z-0 h-full w-full overflow-visible"
     >
       <defs>
-        <linearGradient
-          id={`${gradientId}-desktop`}
-          x1="0"
-          y1="0"
-          x2="1"
-          y2="1"
-        >
-          <stop offset="0%" stopColor="#8878F0" />
-          <stop offset="50%" stopColor="#B39EF1" />
-          <stop offset="100%" stopColor="#FC745C" />
+        <linearGradient id={`${gradientId}-left`} x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stopColor="#8878E8" />
+          <stop offset="100%" stopColor="#B77AB5" />
+        </linearGradient>
+
+        <linearGradient id={`${gradientId}-right`} x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stopColor="#B77AB5" />
+          <stop offset="100%" stopColor="#F17864" />
         </linearGradient>
 
         <filter
-          id={`${gradientId}-glow`}
-          x="-100%"
-          y="-100%"
-          width="300%"
-          height="300%"
+          id={`${gradientId}-format-glow`}
+          x="-200%"
+          y="-200%"
+          width="500%"
+          height="500%"
         >
-          <feGaussianBlur stdDeviation="4" />
+          <feGaussianBlur stdDeviation="3" />
         </filter>
       </defs>
 
-      {/* Soft underlying paths remain visible before the animation starts. */}
-      {paths.map(({ path }, index) => (
+      {/* Static connection wires */}
+      {connections.map((connection, index) => (
         <path
           key={`base-${index}`}
-          d={path}
+          d={connection.d}
           fill="none"
-          stroke="#D9D1F1"
-          strokeWidth="1.5"
-          strokeOpacity="0.7"
+          stroke={
+            index < 2 ? `url(#${gradientId}-left)` : `url(#${gradientId}-right)`
+          }
+          strokeWidth="1.8"
           strokeLinecap="round"
         />
       ))}
 
-      {/* The active paths gradually reveal themselves. */}
-      {paths.map(({ path, delay }, index) => (
-        <motion.path
-          key={`flow-${index}`}
-          d={path}
-          fill="none"
-          stroke={`url(#${gradientId}-desktop)`}
-          strokeWidth="2"
-          strokeLinecap="round"
-          initial={{ pathLength: reducedMotion ? 1 : 0 }}
-          animate={{
-            pathLength: isConnected ? 1 : 0,
-          }}
-          transition={{
-            duration: reducedMotion ? 0 : 0.85,
-            delay: reducedMotion ? 0 : delay,
-            ease: "easeInOut",
-          }}
-        />
-      ))}
-
-      {/* Light travels from both writing sources to the profile,
-          then branches toward all four interaction points. */}
-      {isConnected &&
-        !reducedMotion &&
-        paths.map(({ path, delay }, index) => (
-          <g key={`particle-${index}`}>
+      {/* Animated energy particles */}
+      {!reducedMotion &&
+        connections.map((connection, index) => (
+          <g key={`pulse-${index}`}>
+            {/* Outer glow */}
             <circle
-              r="8"
-              fill="#FC745C"
-              opacity="0.25"
-              filter={`url(#${gradientId}-glow)`}
+              r="6"
+              fill={connection.color}
+              opacity="0.35"
+              filter={`url(#${gradientId}-format-glow)`}
             >
               <animateMotion
-                path={path}
-                begin={`${delay + 0.55}s`}
-                dur="1.15s"
-                repeatCount="1"
-                fill="remove"
+                path={connection.d}
+                begin={connection.begin}
+                dur="2.8s"
+                repeatCount="indefinite"
               />
             </circle>
 
-            <circle r="3.5" fill="#FFFFFF" stroke="#8878F0" strokeWidth="2">
+            {/* Bright particle */}
+            <circle
+              r="3"
+              fill="#FFFFFF"
+              stroke={connection.color}
+              strokeWidth="2"
+            >
               <animateMotion
-                path={path}
-                begin={`${delay + 0.55}s`}
-                dur="1.15s"
-                repeatCount="1"
-                fill="remove"
+                path={connection.d}
+                begin={connection.begin}
+                dur="2.8s"
+                repeatCount="indefinite"
               />
             </circle>
           </g>
@@ -167,514 +144,739 @@ function DesktopFlowArtwork({
   );
 }
 
-/**
- * Mobile uses shorter vertical connections between the editorial
- * compositions. The same light-travel effect is retained.
+/* 
+   2. PROFILE TO CONVERSATION CONNECTION
  */
-function MobileFlowConnector({
-  isConnected,
+
+function DesktopProfileSpine({
   reducedMotion,
-  delay,
-}: ArtworkMotionProps & { delay: number }) {
-  const path = "M 50 0 C 50 18, 50 42, 50 64";
+  gradientId,
+}: {
+  reducedMotion: boolean;
+  gradientId: string;
+}) {
+  const path = "M 4 0 L 4 126";
 
   return (
     <svg
       aria-hidden="true"
-      viewBox="0 0 100 64"
-      className="h-16 w-16 shrink-0 overflow-visible lg:hidden"
+      viewBox="0 0 8 126"
+      preserveAspectRatio="none"
+      className="pointer-events-none absolute left-1/2 top-[76%] z-0 h-[126px] w-2 -translate-x-1/2 overflow-visible"
     >
+      <defs>
+        <filter
+          id={`${gradientId}-spine-glow`}
+          x="-200%"
+          y="-100%"
+          width="500%"
+          height="300%"
+        >
+          <feGaussianBlur stdDeviation="2.5" />
+        </filter>
+      </defs>
+
+      {/* Base wire */}
       <path
         d={path}
         fill="none"
-        stroke="#D9D1F1"
-        strokeWidth="1.5"
+        stroke="#B77AAE"
+        strokeWidth="1.8"
         strokeLinecap="round"
       />
 
-      <motion.path
-        d={path}
-        fill="none"
-        stroke="url(#mobile-idea-flow)"
-        strokeWidth="2"
-        strokeLinecap="round"
-        initial={{ pathLength: reducedMotion ? 1 : 0 }}
-        animate={{
-          pathLength: isConnected ? 1 : 0,
-        }}
-        transition={{
-          duration: reducedMotion ? 0 : 0.65,
-          delay: reducedMotion ? 0 : delay,
-          ease: "easeInOut",
-        }}
-      />
+      {!reducedMotion && (
+        <>
+          <circle
+            r="5"
+            fill="#B77AAE"
+            opacity="0.4"
+            filter={`url(#${gradientId}-spine-glow)`}
+          >
+            <animateMotion path={path} dur="2.5s" repeatCount="indefinite" />
+          </circle>
 
-      {isConnected && !reducedMotion && (
-        <circle r="3.5" fill="#FFFFFF" stroke="#8878F0" strokeWidth="2">
-          <animateMotion
-            path={path}
-            begin={`${delay + 0.45}s`}
-            dur="0.9s"
-            repeatCount="1"
-            fill="remove"
-          />
-        </circle>
+          <circle r="3" fill="white" stroke="#B77AAE" strokeWidth="1.8">
+            <animateMotion path={path} dur="2.5s" repeatCount="indefinite" />
+          </circle>
+        </>
       )}
     </svg>
   );
 }
 
-/**
- * The Post is presented as an editorial composition.
- * It has no product-card background or enclosing border.
+/* 
+   3. POST IMAGE PREVIEWS
  */
-function PostArtwork() {
+
+function PostImagePreviews() {
+  return (
+    <div
+      aria-label="Example post image previews"
+      className="mt-4 flex items-center gap-2"
+    >
+      {/* Mountain preview one */}
+      <div
+        aria-hidden="true"
+        className="relative h-[70px] w-[70px] shrink-0 overflow-hidden rounded-[10px] bg-gradient-to-br from-[#DCE5E9] via-[#B2BDC5] to-[#756A60]"
+      >
+        <span className="absolute -bottom-2 left-[-10px] h-12 w-24 rotate-[-22deg] bg-[#756354]" />
+        <span className="absolute bottom-0 left-0 h-6 w-full bg-[#A28D78]/70" />
+      </div>
+
+      {/* Mountain preview two */}
+      <div
+        aria-hidden="true"
+        className="relative h-[70px] w-[70px] shrink-0 overflow-hidden rounded-[10px] bg-gradient-to-br from-[#D7E0E8] via-[#A9B5C0] to-[#77756F]"
+      >
+        <span className="absolute -bottom-3 -left-3 h-16 w-20 rotate-[18deg] rounded-t-[45%] bg-[#77746C]" />
+        <span className="absolute -bottom-5 right-[-12px] h-16 w-16 rotate-[-25deg] rounded-t-[45%] bg-[#514D48]" />
+      </div>
+
+      {/* Additional images */}
+      <div className="relative grid h-[70px] w-[70px] shrink-0 place-items-center overflow-hidden rounded-[10px] bg-gradient-to-br from-[#655344] via-[#353238] to-[#171827]">
+        <span className="font-copy text-sm font-semibold text-white">
+          + images
+        </span>
+      </div>
+    </div>
+  );
+}
+
+/* 
+   4. SHORT FORM / POST CARD
+ */
+
+function PostFormatCard() {
   const post = site.mocks.heroPost;
 
   return (
-    <div className="relative mx-auto w-full max-w-[390px] py-5">
-      <div className="flex items-center justify-between gap-3">
-        <span className="inline-flex items-center gap-2 font-mono text-[10px] tracking-[0.18em] text-lavender-text">
-          <span className="size-1.5 rounded-full bg-violet" />
-          SHORT FORM / 01
-        </span>
+    <article className="relative z-10 flex min-h-[350px] flex-col rounded-xl border border-line bg-paper p-5 shadow-[0_1px_3px_rgba(20,18,35,0.04)] transition-colors duration-200 hover:border-violet/40 sm:p-6 lg:h-[390px]">
+      <div>
+        {/* Card heading */}
+        <div className="flex items-center justify-between gap-3 border-b border-line/80 pb-3">
+          <span className="font-mono text-xs tracking-wide text-lavender-text">
+            SHORT FORM / 01
+          </span>
 
-        <span className="font-mono text-[10px] text-muted">
-          {site.idea.post.badge}
-        </span>
-      </div>
-
-      <div className="mt-7 flex items-center gap-3">
-        <Avatar
-          initials={post.initials}
-          label={`${post.author} profile`}
-          color="lavender"
-          size="md"
-        />
-
-        <div className="min-w-0">
-          <p className="font-copy text-sm font-semibold text-ink">
-            {post.author}
-          </p>
-
-          <p className="font-copy text-xs text-muted">{post.metadata}</p>
-        </div>
-      </div>
-
-      <blockquote className="mt-7 max-w-[390px] font-headline text-[27px] font-medium leading-[1.3] tracking-tight text-ink sm:text-[32px]">
-        {post.text}
-      </blockquote>
-
-      {/* Abstract image fragments represent the visual possibilities of a Post. */}
-      <div className="mt-7 flex items-center gap-3">
-        <div className="relative h-[68px] w-[110px] overflow-hidden rounded-[20px_8px_20px_8px] bg-gradient-to-br from-lavender via-[#E7E1FF] to-peach">
-          <div className="absolute -right-4 -top-5 size-16 rounded-full border-[9px] border-white/40" />
-          <div className="absolute bottom-3 left-3 h-1.5 w-10 rounded-full bg-violet/30" />
+          <span className="font-copy text-sm text-ink">
+            {site.idea.post.badge}
+          </span>
         </div>
 
-        <div className="relative h-[52px] w-[82px] overflow-hidden rounded-[8px_20px_8px_20px] bg-gradient-to-br from-peach to-lavender">
-          <div className="absolute -bottom-5 -right-2 size-14 rounded-full border-[8px] border-white/50" />
+        {/* Author information */}
+        <div className="mt-4 flex items-center gap-3">
+          <Avatar
+            initials={post.initials}
+            label={`${post.author} profile`}
+            color="lavender"
+            size="md"
+          />
+
+          <div className="min-w-0">
+            <p className="font-copy text-base font-semibold text-ink">
+              {post.author}
+            </p>
+
+            <p className="font-copy text-sm text-body">{post.metadata}</p>
+          </div>
         </div>
 
-        <span className="font-mono text-[10px] text-muted">+ images</span>
+        {/* Post content */}
+        <h3 className="mt-4 font-headline text-[24px] font-semibold leading-[1.2] tracking-tight text-ink sm:text-[27px]">
+          {post.text}
+        </h3>
+
+        <PostImagePreviews />
       </div>
 
-      <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-muted">
-        <span>{post.reactions} reactions</span>
-        <span>{post.comments} replies</span>
-      </div>
+      {/* Post engagement */}
+      <div className="mt-auto border-t border-line/80 pt-4">
+        <p className="font-copy text-base text-ink">
+          {post.reactions} reactions · {post.comments} replies
+        </p>
 
-      <p className="mt-3 font-copy text-xs leading-5 text-muted">
-        {site.idea.post.caption}
-      </p>
-    </div>
+        <p className="mt-1.5 font-copy text-sm leading-5 text-body">
+          {site.idea.post.caption}
+        </p>
+      </div>
+    </article>
   );
 }
 
-/**
- * The Article is an editorial composition with an organic cover
- * shape rather than a rectangular product-card frame.
+/* 
+   5. LONG FORM / ARTICLE CARD
  */
-function ArticleArtwork() {
+
+function ArticleFormatCard() {
   const article = site.idea.article;
 
   return (
-    <div className="relative mx-auto w-full max-w-[390px] py-5">
-      <div className="flex items-center justify-between gap-3">
-        <span className="inline-flex items-center gap-2 font-mono text-[10px] tracking-[0.18em] text-coral-text">
-          <span className="size-1.5 rounded-full bg-coral" />
-          LONG FORM / 02
-        </span>
+    <article className="relative z-10 flex min-h-[350px] flex-col rounded-xl border border-line bg-paper p-5 shadow-[0_1px_3px_rgba(20,18,35,0.04)] transition-colors duration-200 hover:border-coral/40 sm:p-6 lg:h-[390px]">
+      <div>
+        {/* Card heading */}
+        <div className="flex items-center justify-between gap-3 border-b border-line/80 pb-3">
+          <span className="font-mono text-xs tracking-wide text-coral-text">
+            LONG FORM / 02
+          </span>
 
-        <span className="font-mono text-[10px] text-muted">
-          {article.readTime}
-        </span>
-      </div>
-
-      {/* Organic cover artwork — deliberately not presented as a card. */}
-      <div className="relative mx-auto mt-7 aspect-[16/8] w-full max-w-[340px] overflow-hidden rounded-[42%_58%_49%_51%/38%_43%_57%_62%] bg-gradient-to-br from-[#17132F] via-[#51448F] to-[#8878F0]">
-        <div className="absolute -right-8 -top-12 size-40 rounded-full border-[18px] border-white/10" />
-
-        <div className="absolute -bottom-16 left-8 size-48 rounded-full bg-coral/60 blur-3xl" />
-
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 340 170"
-          className="absolute inset-0 size-full"
-        >
-          <path
-            d="M-20 130 C70 20, 120 170, 205 75 S315 25, 370 100"
-            stroke="rgba(255,255,255,0.35)"
-            strokeWidth="1.5"
-            fill="none"
-          />
-
-          <path
-            d="M-20 145 C65 45, 130 185, 220 90 S320 45, 370 115"
-            stroke="rgba(255,255,255,0.18)"
-            strokeWidth="1"
-            fill="none"
-          />
-
-          <circle cx="245" cy="42" r="4" fill="#FC745C" />
-        </svg>
-
-        <div className="absolute bottom-5 left-6">
-          <p className="font-mono text-[9px] tracking-[0.2em] text-white/60">
-            WRITESPACE
-          </p>
-
-          <p className="mt-1 font-headline text-xl font-semibold text-white">
-            ARTICLE
-          </p>
+          <span className="font-copy text-sm text-coral-text">
+            {article.readTime}
+          </span>
         </div>
+
+        {/* Article cover */}
+        <div className="relative mt-4 flex h-[122px] flex-col items-center justify-center overflow-hidden rounded-[15px] bg-gradient-to-r from-[#17132F] via-[#51448F] to-[#FC745C] text-center text-white">
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-7 -top-12 h-40 w-40 rounded-full border-[16px] border-white/10"
+          />
+
+          <span className="relative font-copy text-[23px] font-bold tracking-wide">
+            WRITESPACE
+          </span>
+
+          <span className="relative mt-1 font-mono text-sm tracking-wider text-white/90">
+            ARTICLE
+          </span>
+        </div>
+
+        {/* Article title */}
+        <h3 className="mt-4 font-headline text-[24px] font-semibold leading-[1.2] tracking-tight text-ink sm:text-[27px]">
+          {article.title}
+        </h3>
+
+        {/* Article description */}
+        <p className="mt-2 line-clamp-2 font-copy text-sm leading-5 text-body">
+          {article.caption}
+        </p>
       </div>
 
-      <h3 className="mt-7 font-headline text-[25px] font-medium leading-[1.22] tracking-tight text-ink sm:text-[30px]">
-        {article.title}
-      </h3>
-
-      <p className="mt-4 max-w-[360px] font-copy text-sm leading-7 text-body">
-        {site.idea.article.caption}
-      </p>
-
-      <p className="mt-5 font-mono text-[10px] tracking-wide text-coral-text">
-        OPEN TO A DEEPER CONVERSATION
-      </p>
-    </div>
+      {/* Article footer */}
+      <div className="mt-auto pt-4">
+        <p className="font-mono text-xs tracking-wide text-coral-text">
+          OPEN TO A DEEPER CONVERSATION
+        </p>
+      </div>
+    </article>
   );
 }
 
-/**
- * A central point representing the shared profile.
- * It is a small visual anchor, not a card or container.
+/* 
+   6. CENTRAL PROFILE HUB
  */
-function ProfileNode({
-  isConnected,
-  reducedMotion,
-}: {
-  isConnected: boolean;
-  reducedMotion: boolean;
-}) {
+
+function ProfileHub({ reducedMotion }: { reducedMotion: boolean }) {
   return (
-    <div className="relative z-10 flex flex-col items-center gap-3">
-      <motion.div
-        initial={false}
-        animate={{
-          scale: isConnected ? 1 : 0.82,
-          opacity: isConnected ? 1 : 0.65,
-        }}
-        transition={{
-          duration: reducedMotion ? 0 : 0.5,
-          ease: "easeOut",
-        }}
-        className="relative grid size-[76px] place-items-center rounded-full border border-violet/30 bg-paper shadow-[0_0_40px_rgba(136,120,240,0.16)]"
-      >
-        <span
-          aria-hidden="true"
-          className="absolute inset-2 rounded-full border border-dashed border-violet/35"
-        />
+    <div className="relative z-10 flex translate-y-[14px] flex-col items-center gap-3">
+      {/* Outer dashed ring */}
+      <div className="relative grid h-[144px] w-[144px] shrink-0 place-items-center rounded-full border border-dashed border-[#BDB7AA] bg-transparent">
+        {/* Inner profile circle */}
+        <div className="relative grid h-[126px] w-[126px] place-items-center rounded-full border border-line bg-surface shadow-[0_0_20px_rgba(136,120,232,0.06)]">
+          {!reducedMotion && (
+            <motion.span
+              aria-hidden="true"
+              className="absolute inset-0 rounded-full border border-violet/30"
+              animate={{
+                scale: [1, 1.1, 1],
+                opacity: [0.5, 0, 0.5],
+              }}
+              transition={{
+                duration: 3,
+                repeat: Infinity,
+                ease: "easeInOut",
+              }}
+            />
+          )}
 
-        <CircleUserRound
-          aria-hidden="true"
-          className="size-8 text-violet"
-          strokeWidth={1.4}
-        />
+          <CircleUserRound
+            aria-hidden="true"
+            className="h-12 w-12 text-violet"
+            strokeWidth={1.7}
+          />
 
-        <span
-          aria-hidden="true"
-          className="absolute right-1 top-3 size-2.5 rounded-full bg-coral ring-4 ring-paper"
-        />
-      </motion.div>
+          {/* Coral accent */}
+          <span className="absolute right-[7px] top-[8px] h-[17px] w-[17px] rounded-full bg-coral ring-[5px] ring-surface" />
+        </div>
+      </div>
 
-      <span className="font-mono text-[9px] font-semibold tracking-[0.17em] text-lavender-text">
+      <span className="font-mono text-sm tracking-wide text-ink">
         ONE PROFILE
       </span>
     </div>
   );
 }
 
-/**
- * Interaction destinations are independent points in the artwork.
- * They are intentionally not placed inside pills or a toolbar.
+/* 
+   7. DESKTOP ACTION BRANCH CONNECTOR
  */
-function InteractionArtwork({
-  isConnected,
-  reducedMotion,
-}: {
-  isConnected: boolean;
-  reducedMotion: boolean;
-}) {
+
+function DesktopActionConnector({ reducedMotion }: { reducedMotion: boolean }) {
+  const stemPath = "M 280 0 L 280 12";
+
+  const branches = [
+    {
+      d: "M 280 12 C 280 21, 270 21, 260 21 L 70 21 L 70 46",
+      color: "#8878E8",
+      begin: "0s",
+    },
+    {
+      d: "M 280 12 C 280 21, 275 21, 270 21 L 210 21 L 210 46",
+      color: "#A47ACB",
+      begin: "0.45s",
+    },
+    {
+      d: "M 280 12 C 280 21, 285 21, 290 21 L 350 21 L 350 46",
+      color: "#C47799",
+      begin: "0.9s",
+    },
+    {
+      d: "M 280 12 C 280 21, 290 21, 300 21 L 490 21 L 490 46",
+      color: "#F17864",
+      begin: "1.35s",
+    },
+  ];
+
   return (
-    <div className="relative z-10 mx-auto w-full max-w-[760px]">
-      <p className="mb-7 text-center font-mono text-[10px] tracking-[0.18em] text-muted">
-        THE CONVERSATION CONTINUES
-      </p>
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 560 46"
+      preserveAspectRatio="none"
+      className="pointer-events-none mx-auto h-[46px] w-full max-w-[560px] overflow-visible"
+    >
+      {/* Center stem */}
+      <path
+        d={stemPath}
+        fill="none"
+        stroke="#B77AAE"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+      />
 
-      <div
-        role="group"
-        aria-label="Interactions shared by Posts and Articles"
-        className="grid grid-cols-4 gap-2 sm:gap-8"
-      >
-        {site.idea.sharedActions.map((action, index) => {
-          const Icon = actionIcons[action as keyof typeof actionIcons];
+      {/* Static branches */}
+      {branches.map((branch, index) => (
+        <path
+          key={`branch-${index}`}
+          d={branch.d}
+          fill="none"
+          stroke={branch.color}
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      ))}
 
-          return (
-            <motion.div
-              key={action}
-              initial={{
-                opacity: reducedMotion ? 1 : 0,
-                y: reducedMotion ? 0 : 12,
-              }}
-              animate={{
-                opacity: isConnected ? 1 : 0,
-                y: isConnected ? 0 : 12,
-              }}
-              transition={{
-                duration: reducedMotion ? 0 : 0.4,
-                delay: reducedMotion ? 0 : 2.1 + index * 0.12,
-                ease: "easeOut",
-              }}
-              className="flex min-w-0 flex-col items-center gap-3 text-center"
-            >
-              <span className="relative grid size-11 place-items-center rounded-full bg-lavender/70 text-violet sm:size-12">
-                <Icon aria-hidden="true" className="size-5" strokeWidth={1.7} />
+      {!reducedMotion && (
+        <>
+          {/* Central moving pulse */}
+          <g>
+            <circle r="5" fill="#B77AAE" opacity="0.3">
+              <animateMotion
+                path={stemPath}
+                dur="2.6s"
+                repeatCount="indefinite"
+              />
+            </circle>
 
-                <span
-                  aria-hidden="true"
-                  className={[
-                    "absolute right-0 top-0 size-2 rounded-full",
-                    index % 2 === 0 ? "bg-coral" : "bg-violet",
-                    "ring-2 ring-surface",
-                  ].join(" ")}
+            <circle r="2.8" fill="white" stroke="#B77AAE" strokeWidth="1.8">
+              <animateMotion
+                path={stemPath}
+                dur="2.6s"
+                repeatCount="indefinite"
+              />
+            </circle>
+          </g>
+
+          {/* Four moving branch pulses */}
+          {branches.map((branch, index) => (
+            <g key={`branch-pulse-${index}`}>
+              <circle r="5.5" fill={branch.color} opacity="0.3">
+                <animateMotion
+                  path={branch.d}
+                  begin={branch.begin}
+                  dur="2.8s"
+                  repeatCount="indefinite"
                 />
-              </span>
+              </circle>
 
-              <span className="font-copy text-xs font-semibold text-ink sm:text-sm">
-                {action}
-              </span>
-            </motion.div>
-          );
-        })}
-      </div>
+              <circle
+                r="2.8"
+                fill="white"
+                stroke={branch.color}
+                strokeWidth="1.8"
+              >
+                <animateMotion
+                  path={branch.d}
+                  begin={branch.begin}
+                  dur="2.8s"
+                  repeatCount="indefinite"
+                />
+              </circle>
+            </g>
+          ))}
+        </>
+      )}
+    </svg>
+  );
+}
 
-      <p className="mt-7 text-center font-copy text-xs leading-6 text-muted">
-        {site.idea.sharedCaption}
-      </p>
+/* 
+   8. MOBILE ACTION BRANCH CONNECTOR
+ */
+
+function MobileActionConnector({ reducedMotion }: { reducedMotion: boolean }) {
+  const stemPath = "M 160 0 L 160 12";
+
+  const branches = [
+    {
+      d: "M 160 12 C 160 21, 150 21, 140 21 L 40 21 L 40 46",
+      color: "#8878E8",
+      begin: "0s",
+    },
+    {
+      d: "M 160 12 C 160 21, 158 21, 156 21 L 120 21 L 120 46",
+      color: "#A47ACB",
+      begin: "0.45s",
+    },
+    {
+      d: "M 160 12 C 160 21, 162 21, 164 21 L 200 21 L 200 46",
+      color: "#C47799",
+      begin: "0.9s",
+    },
+    {
+      d: "M 160 12 C 160 21, 170 21, 180 21 L 280 21 L 280 46",
+      color: "#F17864",
+      begin: "1.35s",
+    },
+  ];
+
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 320 46"
+      preserveAspectRatio="none"
+      className="pointer-events-none mx-auto h-[46px] w-full max-w-[320px] overflow-visible"
+    >
+      <path
+        d={stemPath}
+        fill="none"
+        stroke="#B77AAE"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+      />
+
+      {branches.map((branch, index) => (
+        <path
+          key={`mobile-branch-${index}`}
+          d={branch.d}
+          fill="none"
+          stroke={branch.color}
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      ))}
+
+      {!reducedMotion &&
+        branches.map((branch, index) => (
+          <g key={`mobile-pulse-${index}`}>
+            <circle r="5" fill={branch.color} opacity="0.3">
+              <animateMotion
+                path={branch.d}
+                begin={branch.begin}
+                dur="2.8s"
+                repeatCount="indefinite"
+              />
+            </circle>
+
+            <circle
+              r="2.8"
+              fill="white"
+              stroke={branch.color}
+              strokeWidth="1.8"
+            >
+              <animateMotion
+                path={branch.d}
+                begin={branch.begin}
+                dur="2.8s"
+                repeatCount="indefinite"
+              />
+            </circle>
+          </g>
+        ))}
+    </svg>
+  );
+}
+
+/* 
+   9. SHARED INTERACTIONS
+ */
+
+function SharedActions({ reducedMotion }: { reducedMotion: boolean }) {
+  return (
+    <div
+      role="group"
+      aria-label="Interactions shared by Posts and Articles"
+      className="mx-auto grid w-full max-w-[320px] grid-cols-4 gap-2 sm:max-w-[560px] sm:gap-0"
+    >
+      {site.idea.sharedActions.map((action, index) => {
+        const Icon = actionIcons[action as keyof typeof actionIcons];
+
+        if (!Icon) return null;
+
+        const accent = actionColors[index % actionColors.length];
+
+        return (
+          <motion.div
+            key={action}
+            className="flex min-w-0 flex-col items-center gap-2 text-center"
+            animate={
+              reducedMotion
+                ? undefined
+                : {
+                    y: [0, -2, 0],
+                  }
+            }
+            transition={
+              reducedMotion
+                ? undefined
+                : {
+                    duration: 3,
+                    delay: index * 0.15,
+                    repeat: Infinity,
+                    ease: "easeInOut",
+                  }
+            }
+          >
+            {/* Circular action icon */}
+            <span className="relative grid h-12 w-12 place-items-center rounded-full border border-[#D7D2C8] bg-[#FBFAF7] sm:h-16 sm:w-16">
+              <Icon
+                aria-hidden="true"
+                className="h-6 w-6 text-ink sm:h-[29px] sm:w-[29px]"
+                strokeWidth={1.8}
+              />
+
+              {/* Colored indicator */}
+              <span
+                aria-hidden="true"
+                className="absolute -right-0.5 -top-0.5 h-3.5 w-3.5 rounded-full ring-[3px] ring-[#F4F1EA]"
+                style={{ backgroundColor: accent }}
+              />
+            </span>
+
+            <span className="font-copy text-sm text-ink sm:text-base">
+              {action}
+            </span>
+          </motion.div>
+        );
+      })}
     </div>
   );
 }
 
+/* 
+   10. CONVERSATION PANEL
+ */
+
+function ConversationPanel({ reducedMotion }: { reducedMotion: boolean }) {
+  return (
+    <div className="relative z-10 px-3 py-5 sm:px-7">
+      <p className="text-center font-mono text-xs tracking-wide text-ink sm:text-sm">
+        THE CONVERSATION CONTINUES
+      </p>
+
+      <div className="mt-1">
+        {/* Desktop animated connections */}
+        <div className="hidden sm:block">
+          <DesktopActionConnector reducedMotion={reducedMotion} />
+        </div>
+
+        {/* Mobile animated connections */}
+        <div className="sm:hidden">
+          <MobileActionConnector reducedMotion={reducedMotion} />
+        </div>
+
+        <SharedActions reducedMotion={reducedMotion} />
+      </div>
+    </div>
+  );
+}
+
+/* 
+   11. MOBILE VERTICAL CONNECTION
+ */
+
+function MobileFlowConnector({
+  reducedMotion,
+  accent = "#8878E8",
+  begin = "0s",
+}: {
+  reducedMotion: boolean;
+  accent?: string;
+  begin?: string;
+}) {
+  const path = "M 4 0 L 4 32";
+
+  const baseColor = accent === "#F17864" ? "#F6C8BE" : "#D9D1F1";
+
+  return (
+    <div className="flex justify-center py-1 lg:hidden">
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 8 32"
+        className="h-8 w-2 overflow-visible"
+      >
+        <path
+          d={path}
+          fill="none"
+          stroke={baseColor}
+          strokeWidth="1.8"
+          strokeLinecap="round"
+        />
+
+        {!reducedMotion && (
+          <>
+            <circle r="5" fill={accent} opacity="0.3">
+              <animateMotion
+                path={path}
+                begin={begin}
+                dur="2.2s"
+                repeatCount="indefinite"
+              />
+            </circle>
+
+            <circle r="2.8" fill="white" stroke={accent} strokeWidth="1.8">
+              <animateMotion
+                path={path}
+                begin={begin}
+                dur="2.2s"
+                repeatCount="indefinite"
+              />
+            </circle>
+          </>
+        )}
+      </svg>
+    </div>
+  );
+}
+
+/* 
+   12. MAIN ONE IDEA SECTION
+ */
+
 export function OneIdea() {
-  const artworkRef = useRef<HTMLDivElement>(null);
-
-  // Animate the composition once when it enters the visitor's viewport.
-  const artworkInView = useInView(artworkRef, {
-    once: true,
-    amount: 0.12,
-  });
-
   const prefersReducedMotion = useReducedMotion();
-  const reducedMotion = prefersReducedMotion !== false;
+  const reducedMotion = prefersReducedMotion === true;
 
-  const isConnected = reducedMotion || artworkInView;
-
-  // Give each SVG artwork instance unique gradient/filter identifiers.
+  // Unique IDs prevent SVG gradient and filter collisions.
   const generatedId = useId();
-  const gradientId = `idea-art-${generatedId.replace(/:/g, "")}`;
+  const gradientId = `idea-flow-${generatedId.replace(/:/g, "")}`;
 
   return (
     <Section
       id="idea"
       background="surface"
-      className="overflow-hidden border-y border-line"
+      className="overflow-x-clip border-y border-line"
     >
       <Container>
         <div className="mx-auto max-w-content">
-          {/* Editorial section heading */}
+          {/* Section heading */}
           <Reveal>
             <div className="max-w-copy">
               <Heading level={2}>{site.idea.heading}</Heading>
 
-              <p className="mt-5 font-copy text-base leading-7 text-body sm:text-[17px] sm:leading-7">
+              <p className="mt-4 font-copy text-base leading-7 text-body sm:text-[17px]">
                 {site.idea.description}
               </p>
             </div>
           </Reveal>
 
-          <div ref={artworkRef} className="relative mx-auto mt-12">
-            {/* Shared mobile SVG gradient. */}
-            <svg
-              aria-hidden="true"
-              className="absolute size-0"
-              viewBox="0 0 1 1"
-            >
-              <defs>
-                <linearGradient
-                  id="mobile-idea-flow"
-                  x1="0"
-                  y1="0"
-                  x2="0"
-                  y2="1"
-                >
-                  <stop offset="0%" stopColor="#8878F0" />
-                  <stop offset="100%" stopColor="#FC745C" />
-                </linearGradient>
-              </defs>
-            </svg>
+          {/* =====================================================
+              DESKTOP LAYOUT
 
-            {/* Desktop: two editorial sources converging on one profile. */}
-            <div className="relative hidden lg:block">
-              <DesktopFlowArtwork
-                gradientId={gradientId}
-                isConnected={isConnected}
-                reducedMotion={reducedMotion}
-              />
+              POST  ─────┐
+                        │
+                        PROFILE
+                        │
+              ARTICLE ──┘
 
-              <div className="relative z-10 grid min-h-[240px] grid-cols-[minmax(0,1fr)_112px_minmax(0,1fr)] items-center gap-4">
-                <motion.div
-                  initial={
-                    reducedMotion
-                      ? false
-                      : {
-                          opacity: 0,
-                          x: -22,
-                        }
-                  }
-                  animate={{
-                    opacity: isConnected ? 1 : 0,
-                    x: isConnected ? 0 : -22,
-                  }}
-                  transition={{
-                    duration: reducedMotion ? 0 : 0.5,
-                    ease: "easeOut",
-                  }}
-                >
-                  <PostArtwork />
-                </motion.div>
+                        |
+                        |
+                CONVERSATION PANEL
+                  /   /  \   \
+              REACT REPLY SAVE SHARE
+          ====================================================== */}
 
-                <ProfileNode
-                  isConnected={isConnected}
+          <div className="relative mt-12 hidden lg:block">
+            {/* Three-column layout */}
+            <div className="relative grid grid-cols-[minmax(0,1fr)_160px_minmax(0,1fr)] items-stretch">
+              {/* Left: Post */}
+              <PostFormatCard />
+
+              {/* Center: Profile hub and connections */}
+              <div className="relative flex h-[390px] items-center justify-center">
+                <DesktopFormatConnector
+                  gradientId={gradientId}
                   reducedMotion={reducedMotion}
                 />
 
-                <motion.div
-                  initial={
-                    reducedMotion
-                      ? false
-                      : {
-                          opacity: 0,
-                          x: 22,
-                        }
-                  }
-                  animate={{
-                    opacity: isConnected ? 1 : 0,
-                    x: isConnected ? 0 : 22,
-                  }}
-                  transition={{
-                    duration: reducedMotion ? 0 : 0.5,
-                    delay: reducedMotion ? 0 : 0.12,
-                    ease: "easeOut",
-                  }}
-                >
-                  <ArticleArtwork />
-                </motion.div>
+                <DesktopProfileSpine
+                  reducedMotion={reducedMotion}
+                  gradientId={gradientId}
+                />
+
+                <ProfileHub reducedMotion={reducedMotion} />
               </div>
 
-              {/* Interaction points sit along the organic connection branches. */}
-              <div className="relative mt-16">
-                <InteractionArtwork
-                  isConnected={isConnected}
-                  reducedMotion={reducedMotion}
-                />
-              </div>
+              {/* Right: Article */}
+              <ArticleFormatCard />
             </div>
 
-            {/* Mobile: a vertical editorial composition with travelling light. */}
-            <div className="flex flex-col items-center lg:hidden">
-              <motion.div
-                initial={reducedMotion ? false : { opacity: 0, y: 18 }}
-                animate={{
-                  opacity: isConnected ? 1 : 0,
-                  y: isConnected ? 0 : 18,
-                }}
-                transition={{
-                  duration: reducedMotion ? 0 : 0.45,
-                  ease: "easeOut",
-                }}
-                className="w-full"
-              >
-                <PostArtwork />
-              </motion.div>
+            {/* Shared conversation panel */}
+            <div className="relative mt-8">
+              <ConversationPanel reducedMotion={reducedMotion} />
+            </div>
+          </div>
 
-              <MobileFlowConnector
-                gradientId={gradientId}
-                isConnected={isConnected}
-                reducedMotion={reducedMotion}
-                delay={0}
-              />
+          {/* =====================================================
+              MOBILE LAYOUT
 
-              <motion.div
-                initial={reducedMotion ? false : { opacity: 0, y: 18 }}
-                animate={{
-                  opacity: isConnected ? 1 : 0,
-                  y: isConnected ? 0 : 18,
-                }}
-                transition={{
-                  duration: reducedMotion ? 0 : 0.45,
-                  delay: reducedMotion ? 0 : 0.12,
-                  ease: "easeOut",
-                }}
-                className="w-full"
-              >
-                <ArticleArtwork />
-              </motion.div>
+              Post
+               |
+              Article
+               |
+              Profile
+               |
+              Conversation
+          ====================================================== */}
 
-              <MobileFlowConnector
-                gradientId={gradientId}
-                isConnected={isConnected}
-                reducedMotion={reducedMotion}
-                delay={0.8}
-              />
+          <div className="mt-10 flex flex-col lg:hidden">
+            <PostFormatCard />
 
-              <ProfileNode
-                isConnected={isConnected}
-                reducedMotion={reducedMotion}
-              />
+            <MobileFlowConnector
+              reducedMotion={reducedMotion}
+              accent="#8878E8"
+              begin="0s"
+            />
 
-              <MobileFlowConnector
-                gradientId={gradientId}
-                isConnected={isConnected}
-                reducedMotion={reducedMotion}
-                delay={1.7}
-              />
+            <ArticleFormatCard />
 
-              <div className="mt-3 w-full">
-                <InteractionArtwork
-                  isConnected={isConnected}
-                  reducedMotion={reducedMotion}
-                />
-              </div>
+            <MobileFlowConnector
+              reducedMotion={reducedMotion}
+              accent="#F17864"
+              begin="0.4s"
+            />
+
+            <ProfileHub reducedMotion={reducedMotion} />
+
+            <MobileFlowConnector
+              reducedMotion={reducedMotion}
+              accent="#8878E8"
+              begin="0.8s"
+            />
+
+            <div className="mt-2">
+              <ConversationPanel reducedMotion={reducedMotion} />
             </div>
           </div>
         </div>
