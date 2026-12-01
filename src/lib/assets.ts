@@ -66,7 +66,7 @@ export const assets = {
     },
 
     favicon: {
-      src: "/images/brand/favicon.svg",
+      src: "/images/brand/writespace-emblem-monochrome-white.svg",
       alt: "Writespace favicon.",
     },
 
